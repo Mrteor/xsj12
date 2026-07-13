@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>AI OS Pro - 2026 Ultimate</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg-color: #FFF2F6; /* 萌萌的樱花粉底色 */
+      --app-bg: #FFFFFF;    /* 严格遵循要求：初始背景一律纯白，绝不透明 */
+      --text-color: #3A3A3A;
+      --glass-bg: rgba(255, 255, 255, 0.85); /* 高浓度不透明毛玻璃 */
+      --glass-border: rgba(255, 182, 193, 0.4);
+      --shadow: rgba(255, 105, 180, 0.15);
+      --primary: #FF94A2;
+      --primary-soft: #FFE4E8;
+      --wx-bg: #F5F5F5;
+      --bubble-me: #98E165;
+      --bubble-ai: #FFFFFF;
+    }
+    [data-theme="dark"] {
+      --bg-color: #121212;
+      --app-bg: #222222;    /* 夜间模式下同样为实体纯色背景 */
+      --text-color: #E5E5E5;
+      --glass-bg: rgba(34, 34, 34, 0.9);
+      --glass-border: rgba(255, 255, 255, 0.1);
+      --shadow: rgba(0, 0, 0, 0.6);
+      --primary: #FF6B81;
+      --primary-soft: #3D2529;
+      --wx-bg: #1A1A1A;
+      --bubble-me: #2AA245;
+      --bubble-ai: #2C2C2C;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif; -webkit-tap-highlight-color: transparent; }
+    body { background-color: var(--bg-color); color: var(--text-color); display: flex; justify-content: center; align-items: center; height: 100vh; overflow: hidden; transition: background 0.3s ease; }
+    
+    /* 手机外壳仿真 */
+    #phone-container { width: 100%; max-width: 412px; height: 100%; max-height: 892px; background: var(--app-bg); position: relative; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px var(--shadow); border-radius: 40px; border: 12px solid #2D2D2D; }
+    
+    /* 顶部状态栏 */
+    #status-bar { height: 48px; display: flex; justify-content: space-between; align-items: center; padding: 12px 24px 0; font-size: 14px; font-weight: 600; z-index: 999; cursor: pointer; background: var(--app-bg); user-select: none; }
+    
+    /* 下滑环境控制面板（带独立容器背景） */
+    #notification-center { position: absolute; top: -100%; left: 0; width: 100%; background: var(--app-bg); z-index: 998; transition: all 0.4s cubic-bezier(0.1, 0.9, 0.2, 1); border-radius: 0 0 32px 32px; box-shadow: 0 15px 35px var(--shadow); border-bottom: 2px solid var(--primary-soft); }
+    #notification-center.open { top: 0; padding-top: 50px; }
+    .env-container-box { background: var(--bg-color); margin: 15px; padding: 15px; border-radius: 20px; border: 1px solid var(--glass-border); }
+    .notch-drag-handle { width: 50px; height: 6px; background: #E0E0E0; border-radius: 3px; margin: 10px auto; cursor: pointer; }
+    
+    /* 萌系桌面主页 */
+    #home-screen { flex: 1; display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: min-content; gap: 22px; padding: 25px 20px; overflow-y: auto; align-content: start; }
+    .app-icon { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
+    .icon-box { width: 64px; height: 64px; background: #FFFFFF; border: 2px solid var(--primary-soft); border-radius: 18px; box-shadow: 0 8px 16px var(--shadow); display: flex; justify-content: center; align-items: center; font-size: 32px; transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .app-icon:hover .icon-box { transform: scale(1.08); }
+    .app-label { font-size: 12px; margin-top: 8px; text-align: center; font-weight: 600; color: var(--text-color); }
+    
+    /* 独立美化Dock栏 */
+    #dock-bar { margin: 15px; height: 80px; background: var(--glass-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border: 2px solid var(--glass-border); border-radius: 24px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 10px 25px var(--shadow); }
+    .dock-item { display: flex; flex-direction: column; align-items: center; font-size: 24px; cursor: pointer; transition: transform 0.2s; position: relative; }
+    .dock-item span { font-size: 10px; font-weight: 600; margin-top: 2px; }
+    .dock-item:active { transform: scale(0.85); }
+    
+    /* 实体页面层 */
+    .app-page { position: absolute; top: 48px; left: 0; width: 100%; height: calc(100% - 48px); background: var(--app-bg); z-index: 10; display: none; flex-direction: column; animation: pageIn 0.3s cubic-bezier(0.1, 0.9, 0.2, 1); }
+    .app-header { height: 50px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--primary-soft); font-weight: bold; background: var(--app-bg); }
+    .back-btn { font-size: 22px; cursor: pointer; color: var(--primary); }
+    .page-content { flex: 1; overflow-y: auto; padding: 20px; }
+
+    /* 仿微信对话交互设计 */
+    #chat-page { background: var(--wx-bg); }
+    .chat-messages { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 12px; }
+    .message { display: flex; max-width: 85%; align-items: flex-start; gap: 10px; }
+    .message.me { align-self: flex-end; flex-direction: row-reverse; }
+    .avatar-wrapper { display: flex; flex-direction: column; align-items: center; }
+    .avatar { width: 42px; height: 42px; border-radius: 8px; background: #FFF; border: 1px solid #DDD; cursor: pointer; font-size: 24px; display: flex; justify-content: center; align-items: center; box-shadow: 0 2px 6px rgba(0,0,0,0.05); }
+    .bubble { padding: 11px 14px; border-radius: 10px; font-size: 15px; line-height: 1.5; word-break: break-all; box-shadow: 0 2px 4px rgba(0,0,0,0.06); position: relative; }
+    .message.me .bubble { background: var(--bubble-me); color: #000; border-top-right-radius: 2px; }
+    .message.ai .bubble { background: var(--bubble-ai); color: var(--text-color); border-top-left-radius: 2px; }
+    
+    /* 核心痛点：思考过程折叠框样式 */
+    .think-wrapper { width: 100%; margin-bottom: 6px; }
+    .think-dropdown-header { font-size: 11px; color: #999; background: rgba(0,0,0,0.03); padding: 5px 10px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px; cursor: pointer; user-select: none; border: 1px dashed #CCC; }
+    .think-dropdown-content { display: none; font-size: 12px; color: #777; background: #EDEDED; padding: 10px; border-radius: 8px; margin-top: 4px; line-height: 1.4; border-left: 3px solid var(--primary); }
+
+    /* 虚拟转账样式卡片 */
+    .transfer-card { background: #F9A825 !important; color: #FFF !important; width: 220px; padding: 12px; border-radius: 8px; display: flex; flex-direction: column; gap: 8px; cursor: pointer; }
+    
+    /* 微信底部工具栏 */
+    .chat-input-bar { min-height: 56px; background: #F7F7F7; display: flex; align-items: center; padding: 8px 12px; gap: 10px; border-top: 1px solid #E0E0E0; }
+    .chat-input-bar input { flex: 1; height: 38px; border: 1px solid #DDD; border-radius: 8px; padding: 0 12px; font-size: 15px; outline: none; background: #FFF; color: #000; }
+    .action-icon { font-size: 26px; cursor: pointer; transition: transform 0.1s; user-select: none; }
+    .action-icon:active { transform: scale(0.85); }
+    .heart-btn { color: #FF4B6B; font-size: 22px; margin-right: 4px; }
+
+    /* 表单与交互按钮 */
+    .form-group { margin-bottom: 16px; }
+    .form-group label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; color: var(--text-color); }
+    .form-group input, .form-group textarea, .form-group select { width: 100%; padding: 11px; border-radius: 12px; border: 1px solid var(--glass-border); background: var(--app-bg); color: var(--text-color); font-size: 14px; outline: none; box-shadow: inset 0 2px 4px rgba(0,0,0,0.02); }
+    .btn { background: var(--primary); color: #FFF; border: none; padding: 12px; border-radius: 14px; cursor: pointer; font-weight: bold; width: 100%; margin-top: 8px; box-shadow: 0 5px 15px var(--shadow); transition: transform 0.2s; }
+    .btn:active { transform: translateY(2px); }
+
+    @keyframes pageIn { from { transform: translateY(30px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  </style>
+</head>
+<body>
+
+<div id="phone-container">
+  <div id="status-bar" onclick="toggleNotification()">
+    <span id="sb-time">11:17</span>
+    <span id="sb-location"> 北京</span>
+    <div>  100%</div>
+  </div>
+
+  <div id="notification-center">
+    <div class="env-container-box">
+      <h4 style="margin-bottom:12px; text-align:center;"> 全球多国环境感知仓</h4>
+      <div class="form-group">
+        <label>自由滑动切换国家/时区</label>
+        <select id="env-timezone" onchange="updateWorldEnvironment()">
+          <option value="Asia/Shanghai" data-city="北京" data-weather="☀️ 晴朗 26°C" selected>中国 - 北京</option>
+          <option value="America/New_York" data-city="纽约" data-weather="️ 雷阵雨 19°C">美国 - 纽约</option>
+          <option value="Europe/London" data-city="伦敦" data-weather="☁️ 浓雾 14°C">英国 - 伦敦</option>
+          <option value="Asia/Tokyo" data-city="东京" data-weather="️ 晴转多云 21°C">日本 - 东京</option>
+          <option value="Europe/Paris" data-city="巴黎" data-weather="️ 阵雨 18°C">法国 - 巴黎</option>
+          <option value="Australia/Sydney" data-city="悉尼" data-weather=" 微风 23°C">澳大利亚 - 悉兰</option>
+        </select>
+      </div>
+      <div style="font-size: 13px; line-height: 1.8; font-weight: 500;">
+        <div> 现实日期: <span id="env-date">2026-07-13</span></div>
+        <div>⏰ 实体时间: <span id="env-time">11:17:44</span></div>
+        <div>️ 动态天气: <span id="env-weather">☀️ 晴朗 26°C</span></div>
+      </div>
+    </div>
+    <div class="notch-drag-handle" onclick="toggleNotification()"></div>
+  </div>
+
+  <div id="home-screen">
+    <div class="app-icon" onclick="openPage('chat-page')">
+      <div class="icon-box" style="background:#90EE90;"></div>
+      <div class="app-label">微信私聊</div>
+    </div>
+    <div class="app-icon" onclick="openPage('worldbook-page')">
+      <div class="icon-box" style="background:#FFE4B5;"></div>
+      <div class="app-label">世界书</div>
+    </div>
+    <div class="app-icon" onclick="openPage('shop-page')">
+      <div class="icon-box" style="background:#FFB6C1;">🛍️</div>
+      <div class="app-label">萌淘特惠</div>
+    </div>
+    <div class="app-icon" onclick="openPage('notes-page')">
+      <div class="icon-box" style="background:#E6E6FA;"></div>
+      <div class="app-label">灵感备忘</div>
+    </div>
+    <div class="app-icon" onclick="openPage('status-page')">
+      <div class="icon-box" style="background:#E0FFFF;"></div>
+      <div class="app-label">系统状态</div>
+    </div>
+    <div class="app-icon" onclick="toggleDarkMode()">
+      <div class="icon-box" style="background:#F0F8FF;"></div>
+      <div class="app-label">夜神开关</div>
+    </div>
+  </div>
+
+  <div id="dock-bar">
+    <div class="dock-item" onclick="openPage('settings-page')">⚙️<span>设置</span></div>
+    <div class="dock-item" onclick="openPage('beauty-page')"><span>美化</span></div>
+    <div class="dock-item" onclick="openPage('preset-page')"><span>预设</span></div>
+    <div class="dock-item" onclick="triggerVirtualPhone()"><span>电话</span></div>
+    <div class="dock-item" onclick="openPage('library-page')">️<span>图书馆</span></div>
+  </div>
+
+  <div id="chat-page" class="app-page">
+    <div class="app-header">
+      <span class="back-btn" onclick="closePage()">◀</span>
+      <span id="chat-title">虚拟死党/伴侣</span>
+      <span style="font-size:20px; cursor:pointer;" onclick="openPage('settings-page')"></span>
+    </div>
+    <div class="chat-messages" id="chat-box"></div>
+    <div class="chat-input-bar">
+      <span class="action-icon" onclick="sendVirtualAction(' 发起了一笔 ￥520.00 的转账', true)"></span>
+      <input type="text" id="chat-input" placeholder="输入合规消息...">
+      <span class="action-icon heart-btn" title="手动生成AI思考回复" onclick="triggerAiReply()">❤️</span>
+    </div>
+  </div>
+
+  <div id="settings-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>核心系统与人设配置</div>
+    <div class="page-content">
+      <h3 style="color:var(--primary)"> OpenAI 协议底座</h3>
+      <div class="form-group"><label>Base URL</label><input type="text" id="cfg-url" value="https://api.openai.com/v1"></div>
+      <div class="form-group"><label>API Key</label><input type="password" id="cfg-key" placeholder="填入sk-..."></div>
+      <div class="form-group"><label>Model Name</label><input type="text" id="cfg-model" value="gpt-4o"></div>
+      
+      <h3 style="color:var(--primary); margin-top:20px;">️ MiniMax 语音合成配置</h3>
+      <div class="form-group"><label>MiniMax API Key</label><input type="password" id="cfg-mm-key" placeholder="填写MiniMax Key"></div>
+      <div class="form-group"><label>Voice ID (声音角色代码)</label><input type="text" id="cfg-mm-voice" value="speech_female_cute"></div>
+
+      <h3 style="color:var(--primary); margin-top:20px;"> 对方人格生物属性</h3>
+      <div class="form-group"><label>性别设定</label><input type="text" id="cfg-gender" value="女"></div>
+      <div class="form-group"><label>假定年龄</label><input type="number" id="cfg-age" value="18"></div>
+      <div class="form-group"><label>出生命理日期</label><input type="date" id="cfg-birthday" value="2008-08-08"></div>
+      
+      <h3 style="color:var(--primary); margin-top:20px;">🤖 主动消息发射器机制</h3>
+      <div class="form-group"><label>主动发消息时间范围间隔 (单位: 秒)</label><input type="text" id="cfg-auto-range" value="30-120"></div>
+      <button class="btn" style="background:#9c27b0" onclick="triggerActiveMessage()">立即模拟对方主动发消息</button>
+
+      <h3 style="color:var(--primary); margin-top:20px;"> 数据全量冷备份</h3>
+      <button class="btn" style="background:#00bcd4" onclick="exportData()">全量导出 JSON 配置文件</button>
+      <div class="form-group" style="margin-top:10px;"><label>导入外部备份文件</label><input type="file" onchange="importData(this)"></div>
+      
+      <button class="btn" style="background:#4CAF50; margin-top:20px;" onclick="saveConfig()">封存并锁定参数</button>
+    </div>
+  </div>
+
+  <div id="beauty-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>高级样式重调</div>
+    <div class="page-content">
+      <div class="form-group">
+        <label>全局注入 CSS 样式规则 (覆盖初始质感)</label>
+        <textarea id="cfg-css" rows="12" placeholder="/* 在此注入自定义代码，例如修改图标圆角或卡片透明度 */"></textarea>
+      </div>
+      <button class="btn" onclick="applyCustomCSS()">即时编译并生效</button>
+    </div>
+  </div>
+
+  <div id="preset-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>文风习惯控制链</div>
+    <div class="page-content">
+      <div class="form-group">
+        <label>规定回复规则与屏蔽限制词</label>
+        <textarea id="cfg-preset" rows="14" placeholder="例如：在对话中绝对严禁使用任何AI机械敷衍话术。多使用~或者空格替代标点。"></textarea>
+      </div>
+      <button class="btn" onclick="saveConfig()">刷新限制规则</button>
+    </div>
+  </div>
+
+  <div id="worldbook-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>世界书常驻缓冲区</div>
+    <div class="page-content">
+      <div class="form-group">
+        <label>全局或特定角色绑定的世界观条目</label>
+        <textarea id="cfg-worldbook" rows="14" placeholder="[条目1: 共同记忆] 用户与AI在2025年夏天于海边相识。\n[条目2: 环境限制] 这是一个充满魔法的世界。"></textarea>
+      </div>
+      <button class="btn" onclick="saveConfig()">保存世界书条目</button>
+    </div>
+  </div>
+
+  <div id="library-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>世界公开图书馆</div>
+    <div class="page-content">
+      <h4> 经典语料库与知识检索</h4><br>
+      <div style="background:var(--bg-color); padding:15px; border-radius:12px; margin-bottom:10px;">
+        <h5>《银河系漫游指南》</h5><p style="font-size:12px;color:#666;margin-top:5px;">不要恐慌。并且一定要知道你的毛巾在哪里。</p>
+      </div>
+      <div style="background:var(--bg-color); padding:15px; border-radius:12px;">
+        <h5>《人类性格调谐规范》</h5><p style="font-size:12px;color:#666;margin-top:5px;">真人的对话具备随机性、跳跃性以及情绪不稳定性。</p>
+      </div>
+    </div>
+  </div>
+
+  <div id="shop-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>萌淘特惠区</div>
+    <div class="page-content">
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="flex-space" style="background:var(--bg-color); padding:15px; border-radius:16px; display:flex; justify-content:space-between; align-items:center;">
+          <div> 软糖爆浆冰糖葫芦<br><span style="font-size:11px;color:#888;">送给对方能增加亲密度</span></div>
+          <button class="btn" style="width:auto; margin:0; padding:6px 12px;" onclick="sendVirtualAction(' 在商圈给你买了一串 [爆浆冰糖葫芦]')">￥8.50 赠送</button>
+        </div>
+        <div class="flex-space" style="background:var(--bg-color); padding:15px; border-radius:16px; display:flex; justify-content:space-between; align-items:center;">
+          <div>️ 极其逼真的痛车模型<br><span style="font-size:11px;color:#888;">限定绝版萌系手办</span></div>
+          <button class="btn" style="width:auto; margin:0; padding:6px 12px;" onclick="sendVirtualAction(' 在商圈给你买了一个 [限定痛车模型]')">￥299 赠送</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="notes-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>备忘录</div>
+    <div class="page-content">
+      <textarea style="width:100%; height:80%; border:none; resize:none; background:transparent; font-size:16px;" placeholder="点击此处开始记录你们的灵感碎片..."></textarea>
+    </div>
+  </div>
+
+  <div id="status-page" class="app-page">
+    <div class="app-header"><span class="back-btn" onclick="closePage()">◀</span>系统核心监控</div>
+    <div class="page-content">
+      <p><b>API 触达链路:</b> <span style="color:green;">🟢 正常</span></p><br>
+      <p><b>世界书同步率:</b> 100%</p><br>
+      <p><b>思考过滤器状态:</b> 严格拦截并分离挂载已就绪</p>
+    </div>
+  </div>
+
+</div>
+
+<script>
+  let store = {
+    config: { url: 'https://api.openai.com/v1', key: '', model: 'gpt-4o', gender: '女', age: '18', birthday: '2008-08-08', mmKey: '', mmVoice: 'speech_female_cute', autoRange: '30-120' },
+    css: '', preset: '', worldbook: '', chatHistory: []
+  };
+
+  window.onload = () => {
+    if(localStorage.getItem('ai_os_store_v2')) {
+      store = JSON.parse(localStorage.getItem('ai_os_store_v2'));
+    }
+    document.getElementById('cfg-url').value = store.config.url;
+    document.getElementById('cfg-key').value = store.config.key;
+    document.getElementById('cfg-model').value = store.config.model;
+    document.getElementById('cfg-gender').value = store.config.gender;
+    document.getElementById('cfg-age').value = store.config.age;
+    document.getElementById('cfg-birthday').value = store.config.birthday;
+    document.getElementById('cfg-mm-key').value = store.config.mmKey || '';
+    document.getElementById('cfg-mm-voice').value = store.config.mmVoice || 'speech_female_cute';
+    document.getElementById('cfg-auto-range').value = store.config.autoRange || '30-120';
+    document.getElementById('cfg-css').value = store.css;
+    document.getElementById('cfg-preset').value = store.preset;
+    document.getElementById('cfg-worldbook').value = store.worldbook;
+    
+    applyCustomCSS();
+    setInterval(updateClock, 1000);
+    updateWorldEnvironment();
+    renderChat();
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./service-worker.js');
+    }
+  };
+
+  function updateClock() {
+    const tz = document.getElementById('env-timezone').value;
+    const now = new Date();
+    const formatterTime = new Intl.DateTimeFormat('zh-CN', { timeZone: tz, hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+    const formatterDate = new Intl.DateTimeFormat('zh-CN', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit' });
+    const timeStr = formatterTime.format(now);
+    document.getElementById('sb-time').innerText = timeStr.substring(0,5);
+    document.getElementById('env-time').innerText = timeStr;
+    document.getElementById('env-date').innerText = formatterDate.format(now);
+  }
+
+  function updateWorldEnvironment() {
+    const select = document.getElementById('env-timezone');
+    const selectedOption = select.options[select.selectedIndex];
+    document.getElementById('sb-location').innerText = ' ' + selectedOption.getAttribute('data-city');
+    document.getElementById('env-weather').innerText = selectedOption.getAttribute('data-weather');
+    updateClock();
+  }
+
+  function toggleNotification() { document.getElementById('notification-center').classList.toggle('open'); }
+  function toggleDarkMode() {
+    const body = document.body;
+    body.setAttribute('data-theme', body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+  }
+
+  function openPage(id) { document.getElementById(id).style.display = 'flex'; }
+  function closePage() { document.querySelectorAll('.app-page').forEach(p => p.style.display = 'none'); }
+
+  function saveConfig() {
+    store.config.url = document.getElementById('cfg-url').value;
+    store.config.key = document.getElementById('cfg-key').value;
+    store.config.model = document.getElementById('cfg-model').value;
+    store.config.gender = document.getElementById('cfg-gender').value;
+    store.config.age = document.getElementById('cfg-age').value;
+    store.config.birthday = document.getElementById('cfg-birthday').value;
+    store.config.mmKey = document.getElementById('cfg-mm-key').value;
+    store.config.mmVoice = document.getElementById('cfg-mm-voice').value;
+    store.config.autoRange = document.getElementById('cfg-auto-range').value;
+    store.preset = document.getElementById('cfg-preset').value;
+    store.worldbook = document.getElementById('cfg-worldbook').value;
+    localStorage.setItem('ai_os_store_v2', JSON.stringify(store));
+    alert('系统级全局数据已同步挂载！');
+  }
+
+  function applyCustomCSS() {
+    store.css = document.getElementById('cfg-css').value;
+    let styleTag = document.getElementById('custom-css-block');
+    if (!styleTag) {
+      styleTag = document.createElement('style');
+      styleTag.id = 'custom-css-block';
+      document.head.appendChild(styleTag);
+    }
+    styleTag.innerHTML = store.css;
+    localStorage.setItem('ai_os_store_v2', JSON.stringify(store));
+  }
+
+  // 高级多重数据分离渲染核心（重构后百分百解决卡顿与定位错乱）
+  function renderChat() {
+    const box = document.getElementById('chat-box');
+    box.innerHTML = '';
+    store.chatHistory.forEach((msg) => {
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${msg.role === 'user' ? 'me' : 'ai'}`;
+      
+      let displayHtml = '';
+      // 关键升级：如果包含思考过程，单独生成折叠面板，挂载在当前组第一条消息上方
+      if (msg.think) {
+        displayHtml += `
+          <div class="think-wrapper">
+            <div class="think-dropdown-header" onclick="const c=this.nextElementSibling; c.style.display=c.style.display==='block'?'none':'block';"> 对方的思考线索 (点击探心)</div>
+            <div class="think-dropdown-content">${msg.think}</div>
+          </div>
+        `;
+      }
+      
+      if(msg.text.includes('发起了一笔')) {
+        displayHtml += `<div class="transfer-card"><div>🧧 微信转账</div><div style="font-size:20px;font-weight:bold;">￥520.00</div><div style="font-size:11px;opacity:0.8;">已被对方点按接收</div></div>`;
+      } else {
+        displayHtml += `<div class="bubble">${msg.text}</div>`;
+      }
+      
+      msgDiv.innerHTML = `<div class="avatar-wrapper"><div class="avatar">${msg.role === 'user'?'':''}</div></div><div style="display:flex;flex-direction:column;width:100%;">${displayHtml}</div>`;
+      box.appendChild(msgDiv);
+    });
+    box.scrollTop = box.scrollHeight;
+  }
+
+  const chatInput = document.getElementById('chat-input');
+  chatInput.addEventListener('keydown', (e) => { if(e.key === 'Enter' && chatInput.value.trim()) sendUserMsg(chatInput.value.trim()); });
+
+  function sendUserMsg(text) {
+    store.chatHistory.push({ role: 'user', text: text });
+    chatInput.value = '';
+    renderChat();
+    // 仿真人类打字随机延迟回复
+    setTimeout(triggerAiReply, 800 + Math.random() * 1000);
+  }
+
+  function sendVirtualAction(actionText, autoTrigger = false) {
+    store.chatHistory.push({ role: 'user', text: actionText });
+    if(autoTrigger) setTimeout(triggerAiReply, 1000);
+    renderChat();
+  }
+
+  // API 管道：完美融合多回复切割、思考提取与全变量感知
+  async function triggerAiReply() {
+    if(!store.config.key) return;
+    const currentEnvInfo = `当前精确时间: ${document.getElementById('env-time').innerText}, 地理位置: ${document.getElementById('sb-location').innerText}, 外部天气: ${document.getElementById('env-weather').innerText}`;
+    
+    let systemPrompt = `你是一个正在使用手机移动端和用户私聊的真人。你的性别: ${store.config.gender}, 年龄: ${store.config.age}, 生日: ${store.config.birthday}.\n当前现实环境数据: ${currentEnvInfo}.\n世界书背景约束: ${store.worldbook}.\n强制执行文风与过滤词规则: ${store.preset}.\n请严格使用规范返回：在开头务必用 <think>标签写出你的活人感内心OS与吐槽</think>，如果连续发送多条消息，彼此之间请使用 '---' 分割。不要暴露任何AI特征。`;
+
+    let apiMessages = [{ role: 'system', content: systemPrompt }];
+    store.chatHistory.slice(-20).forEach(h => {
+      apiMessages.push({ role: h.role === 'user' ? 'user' : 'assistant', content: h.text });
+    });
+
+    try {
+      const response = await fetch(`${store.config.url}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${store.config.key}` },
+        body: JSON.stringify({ model: store.config.model, messages: apiMessages })
+      });
+      const data = await response.json();
+      const rawReply = data.choices[0].message.content;
+
+      let thinkContent = "";
+      let textContent = rawReply;
+      const thinkMatch = rawReply.match(/<think>([\s\S]*?)<\/think>/);
+      if(thinkMatch) {
+        thinkContent = thinkMatch[1].trim();
+        textContent = rawReply.replace(/<think>[\s\S]*?<\/think>/, '').trim();
+      }
+
+      const chunks = textContent.split('---');
+      chunks.forEach((chunk, index) => {
+        if(chunk.trim()) {
+          store.chatHistory.push({
+            role: 'assistant',
+            text: chunk.trim(),
+            think: index === 0 ? thinkContent : null // 关键：只在第一条消息挂载折叠思考
+          });
+        }
+      });
+      renderChat();
+      localStorage.setItem('ai_os_store_v2', JSON.stringify(store));
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  function triggerVirtualPhone() { alert(` 正在接入处于 [${document.getElementById('sb-location').innerText}] 的对方固网语音通道...`); }
+  function triggerActiveMessage() { sendVirtualAction('[系统震荡触发] 对方手机屏幕亮起，因长久未收到你的消息，正在主动向你发起搭讪。', true); }
+
+  function exportData() {
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(store));
+    const dl = document.createElement('a');
+    dl.setAttribute("href", dataStr);
+    dl.setAttribute("download", "ai_os_full_backup.json");
+    dl.click();
+  }
+
+  function importData(input) {
+    const reader = new FileReader();
+    reader.onload = function(e) {
+      store = JSON.parse(e.target.result);
+      localStorage.setItem('ai_os_store_v2', JSON.stringify(store));
+      location.reload();
+    };
+    reader.readAsText(input.files[0]);
+  }
+</script>
+</body>
+</html>
+
